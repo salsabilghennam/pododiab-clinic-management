@@ -50,6 +50,23 @@ python manage.py runserver
 
 Windows: use `py -3.12 -m venv .venv` and `.venv\Scripts\Activate.ps1`.
 
+## Demo accounts (local only)
+
+`python manage.py seed_demo` creates fictional demo data. The doctor account
+belongs to **Dr Mecheri**.
+
+| Account | Role | Password |
+|---|---|---|
+| `doctor.demo` | Médecin (staff) | `DemoPododiab2026!` |
+| `assistant.demo` | Assistant(e) | `DemoPododiab2026!` |
+
+It also creates 50 fictional patients, 10 of them archived. The command is
+idempotent: running it again does not duplicate patients or reset passwords.
+Set `PODODIAB_DEMO_PASSWORD` before running it to use a different password.
+
+> These accounts and patients are for local development and demos only.
+> Never run this command against a database that contains real patient data.
+
 ## Repository layout (target)
 
 ```text
