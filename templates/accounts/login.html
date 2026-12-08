@@ -1,0 +1,15 @@
+{% extends "clinic_base.html" %}
+
+{% block title %}Connexion{% endblock %}
+
+{% block content %}
+  <section class="panel form-panel">
+    <h1>Connexion</h1>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="button" type="submit">Se connecter</button>
+    </form>
+  </section>
+{% endblock %}

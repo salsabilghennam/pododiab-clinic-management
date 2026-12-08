@@ -1,0 +1,88 @@
+{% extends "clinic_base.html" %}
+{% load static %}
+
+{% block title %}Patients{% endblock %}
+{% block scripts %}<script defer src="{% static 'js/patient-search.js' %}"></script>{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <h1>Patients</h1>
+    <a class="button" href="{% url 'patients:patient_create' %}">Nouveau patient</a>
+  </div>
+
+  <form class="panel search-panel" method="get" action="{% url 'patients:patient_list' %}"
+        role="search" aria-label="Recherche de patients">
+    <label for="patient-search">Rechercher un patient</label>
+    <div class="search-controls">
+      <div class="search-input">
+        <input id="patient-search" name="q" type="search" value="{{ query }}" autocomplete="off"
+               placeholder="Nom, téléphone ou référence" aria-keyshortcuts="/">
+        <kbd aria-hidden="true">/</kbd>
+      </div>
+      <button class="button" type="submit">Rechercher</button>
+      {% if query %}<a href="{% url 'patients:patient_list' %}">Effacer</a>{% endif %}
+    </div>
+  </form>
+
+  <section class="panel results" aria-labelledby="results-title">
+    <div class="results-header">
+      <h2 id="results-title">{% if query %}Résultats{% else %}Patients récents{% endif %}</h2>
+      {% if page.paginator.count %}
+        <span>{{ page.paginator.count }} patient{{ page.paginator.count|pluralize }}</span>
+      {% endif %}
+    </div>
+
+    {% if page.paginator.count %}
+      <div class="table-scroll" role="region" aria-labelledby="results-title" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Nom</th>
+              <th scope="col">Âge</th>
+              <th scope="col">Téléphone</th>
+              <th scope="col">Référence</th>
+              {% if show_doctor_columns %}
+                <th scope="col">Dernière consultation</th>
+                <th scope="col" class="balance">Solde</th>
+              {% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for patient in page %}
+              <tr>
+                <td><a class="patient-name" href="{% url 'patients:patient_detail' patient.pk %}">{{ patient.full_name }}</a></td>
+                <td class="number">
+                  {% with age=patient.age %}{% if age is None %}—{% else %}{{ age }} ans{% endif %}{% endwith %}
+                </td>
+                <td class="number">{{ patient.phone }}</td>
+                <td class="number">{{ patient.reference|default_if_none:"—" }}</td>
+                {% if show_doctor_columns %}
+                  <td class="number">{{ patient.last_consultation|date:"d/m/Y"|default:"—" }}</td>
+                  <td class="number balance">{{ patient.balance|floatformat:"2g" }} DZD</td>
+                {% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if page.has_other_pages %}
+        <nav class="pagination" aria-label="Pagination des patients">
+          <span>Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+          <div>
+            {% if page.has_previous %}
+              <a class="button button-secondary" rel="prev" href="{% querystring page=page.previous_page_number %}">Précédent</a>
+            {% endif %}
+            {% if page.has_next %}
+              <a class="button button-secondary" rel="next" href="{% querystring page=page.next_page_number %}">Suivant</a>
+            {% endif %}
+          </div>
+        </nav>
+      {% endif %}
+    {% else %}
+      <div class="empty-state">
+        <p>{% if query %}Aucun patient ne correspond à « {{ query }} ».{% else %}Aucun patient actif pour le moment.{% endif %}</p>
+        <a class="button button-secondary" href="{% url 'patients:patient_create' %}">Créer un patient</a>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}
