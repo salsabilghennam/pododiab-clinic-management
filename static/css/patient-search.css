@@ -43,7 +43,7 @@ h2 { font-size: 1.15rem; letter-spacing: -0.02em; }
 
 .site-nav { min-height: 4rem; padding-block: 0.65rem; }
 .wordmark { font-size: 1.3rem; font-weight: 750; letter-spacing: -0.05em; text-decoration: none; }
-.session, .pagination div { display: flex; align-items: center; flex-wrap: wrap; gap: 0.85rem; }
+.pagination div { display: flex; align-items: center; flex-wrap: wrap; gap: 0.85rem; }
 .session, .results-header span, .pagination { color: var(--muted); font-size: 0.875rem; }
 .page { padding-block: clamp(1.5rem, 5vw, 3.75rem); }
 .page-header { margin-bottom: 1.5rem; }
@@ -55,19 +55,14 @@ h2 { font-size: 1.15rem; letter-spacing: -0.02em; }
   box-shadow: 0 3px 12px rgb(20 46 42 / 4%);
 }
 
-.button, .text-button {
+.button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: 1px solid transparent;
-  color: var(--brand);
-  background: transparent;
   font: inherit;
   font-weight: 650;
   cursor: pointer;
-}
-
-.button {
   min-height: 2.7rem;
   padding: 0.48rem 0.95rem;
   border-radius: 0.5rem;
@@ -79,17 +74,16 @@ h2 { font-size: 1.15rem; letter-spacing: -0.02em; }
 .button:hover { background: var(--brand-hover); }
 .button-secondary { border-color: var(--border); color: var(--brand); background: var(--surface); }
 .button-secondary:hover { background: #edf6f2; }
-.text-button { padding: 0.25rem; text-decoration: underline; text-underline-offset: 0.18em; }
 
 .search-panel { margin-bottom: 1.4rem; padding: 1.1rem 1.25rem; }
-.search-panel label, .form-panel label { display: block; margin-bottom: 0.4rem; font-weight: 650; }
+.search-panel label { display: block; margin-bottom: 0.4rem; font-weight: 650; }
 .search-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; }
 .search-input { position: relative; flex: 1 1 16rem; }
 
-input:not([type="hidden"]), select, textarea {
+input[type="search"] {
   width: 100%;
   min-height: 2.7rem;
-  padding: 0.48rem 0.7rem;
+  padding: 0.48rem 2.5rem 0.48rem 0.7rem;
   border: 1px solid #a5b8b0;
   border-radius: 0.5rem;
   background: var(--surface);
@@ -97,7 +91,6 @@ input:not([type="hidden"]), select, textarea {
   font: inherit;
 }
 
-input[type="search"] { padding-right: 2.5rem; }
 .search-input kbd {
   position: absolute;
   top: 50%;
@@ -130,14 +123,6 @@ tbody tr:hover { background: #f7faf8; }
 .balance { text-align: right; }
 .pagination, .empty-state { border-top: 1px solid var(--border); }
 .empty-state p { margin: 0 0 0.75rem; overflow-wrap: anywhere; }
-
-.back-link { display: inline-block; margin-bottom: 1rem; }
-.form-panel { max-width: 38rem; padding: clamp(1rem, 4vw, 2rem); }
-.form-panel h1 { overflow-wrap: anywhere; }
-.form-panel .helptext { display: block; margin-top: 0.3rem; color: var(--muted); font-size: 0.875rem; }
-.errorlist { padding-left: 1.25rem; color: #a33126; }
-.patient-info dt { margin-top: 0.8rem; color: var(--muted); font-weight: 650; }
-.patient-info dd { margin: 0; overflow-wrap: anywhere; }
 
 @media (max-width: 36rem) {
   th, td { padding-inline: 0.85rem; }

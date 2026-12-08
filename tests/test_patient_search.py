@@ -4,8 +4,9 @@ from time import perf_counter
 
 import pytest
 from django.db import connection
+from django.shortcuts import resolve_url
 from django.test.utils import CaptureQueriesContext
-from django.urls import reverse
+from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 from pytest_django.asserts import assertContains, assertNotContains, assertRedirects
 
@@ -43,7 +44,7 @@ def patient(doctor):
 )
 def test_search_matches_partial_name_phone_and_reference(client, assistant, patient, query):
     client.force_login(assistant)
-    response = client.get(reverse("patients:patient_list"), {"q": query})
+    response = client.get(reverse("patient_search"), {"q": query})
 
     assert list(response.context["page"]) == [patient]
     assertContains(response, patient.full_name)
@@ -62,7 +63,7 @@ def test_search_paginates_20_with_a_stable_order(client, assistant):
         ]
     )
     client.force_login(assistant)
-    url = reverse("patients:patient_list")
+    url = reverse("patient_search")
 
     first = client.get(url, {"q": "eloise"})
     second = client.get(url, {"q": "eloise", "page": 2})
@@ -85,7 +86,7 @@ def test_empty_search_lists_active_patients_by_most_recent_update(client, assist
     )
     Patient.objects.filter(pk=patient.pk).update(updated_at=timezone.now() + timedelta(seconds=1))
     client.force_login(assistant)
-    url = reverse("patients:patient_list")
+    url = reverse("patient_search")
 
     response = client.get(url, {"q": "   "})
     assert list(response.context["page"]) == [patient, other]
@@ -94,41 +95,27 @@ def test_empty_search_lists_active_patients_by_most_recent_update(client, assist
 
     search = client.get(url, {"q": archived.reference})
     assert not search.context["page"]
-    assert client.get(reverse("patients:patient_detail", args=[archived.pk])).status_code == 404
 
 
-def test_no_matches_offers_a_working_creation_action_for_a_regular_assistant(client, assistant):
-    password = "Fictional-search-password-2026"
-    assistant.set_password(password)
-    assistant.save(update_fields=["password"])
-    url = reverse("patients:patient_list")
-    login = client.post(
-        reverse("accounts:login"), {"username": assistant.username, "password": password}
-    )
-    assertRedirects(login, url)
+def test_search_links_to_patient_routes_when_installed(client, assistant, patient):
+    client.force_login(assistant)
+    url = reverse("patient_search")
+    no_results = client.get(url, {"q": "Introuvable"})
+    results = client.get(url, {"q": "cherif"})
+    assertContains(no_results, "Aucun patient ne correspond à « Introuvable ».")
+    assertContains(results, patient.full_name)
 
-    creation_url = reverse("patients:patient_create")
-    response = client.get(url, {"q": "Introuvable"})
-    assertContains(response, "Aucun patient ne correspond à « Introuvable ».")
-    assertContains(response, f'href="{creation_url}">Créer un patient</a>')
+    try:
+        creation_url = reverse("patients:create")
+    except NoReverseMatch:
+        assertNotContains(no_results, "Créer un patient")
+        return
+
+    detail_url = reverse("patients:detail", args=[patient.pk])
+    assertContains(no_results, f'href="{creation_url}">Créer un patient</a>')
+    assertContains(results, f'href="{detail_url}">{patient.full_name}</a>')
     assert client.get(creation_url).status_code == 200
-
-    response = client.post(
-        creation_url,
-        {
-            "last_name": "Fictif",
-            "first_name": "Camille",
-            "phone": "0555 001 002",
-            "date_of_birth": "1991-02-03",
-        },
-    )
-    created = Patient.objects.get()
-    assert created.created_by == assistant
-    assert created.reference.startswith("PAT-")
-    detail_url = reverse("patients:patient_detail", args=[created.pk])
-    assertRedirects(response, detail_url)
-    assertContains(client.get(detail_url), created.full_name)
-    assert list(client.get(url, {"q": "camille"}).context["page"]) == [created]
+    assert client.get(detail_url).context["patient"] == patient
 
 
 def test_doctor_gets_last_consultation_and_the_total_balance(client, doctor, patient):
@@ -158,7 +145,7 @@ def test_doctor_gets_last_consultation_and_the_total_balance(client, doctor, pat
     )
     client.force_login(doctor)
 
-    response = client.get(reverse("patients:patient_list"), {"q": "cherif"})
+    response = client.get(reverse("patient_search"), {"q": "cherif"})
 
     row = response.context["page"][0]
     assert row.last_consultation == start + timedelta(days=2)
@@ -174,7 +161,7 @@ def test_assistant_receives_no_consultation_or_billing_data(client, assistant, p
     client.force_login(assistant)
 
     with CaptureQueriesContext(connection) as queries:
-        response = client.get(reverse("patients:patient_list"), {"q": "cherif", "role": "doctor"})
+        response = client.get(reverse("patient_search"), {"q": "cherif", "role": "doctor"})
 
     assert list(response.context["page"]) == [patient]
     assertNotContains(response, "Dernière consultation")
@@ -186,24 +173,22 @@ def test_assistant_receives_no_consultation_or_billing_data(client, assistant, p
     )
 
 
-def test_search_creation_and_details_require_an_authorized_role(client, patient):
-    urls = (
-        reverse("patients:patient_list"),
-        reverse("patients:patient_create"),
-        reverse("patients:patient_detail", args=[patient.pk]),
+def test_search_requires_an_authorized_role(client, doctor, settings):
+    url = reverse("patient_search")
+    assertRedirects(
+        client.get(url),
+        f"{resolve_url(settings.LOGIN_URL)}?next={url}",
+        fetch_redirect_response=False,
     )
-    for url in urls:
-        assertRedirects(client.get(url), f"{reverse('accounts:login')}?next={url}")
 
     outsider = User.objects.create_user(username="other-role", role="other", is_staff=True)
     client.force_login(outsider)
-    for url in urls:
-        assert client.get(url).status_code == 403
+    assert client.get(url).status_code == 403
 
-    patient.created_by.deactivated_at = timezone.now()
-    patient.created_by.save(update_fields=["deactivated_at"])
-    client.force_login(patient.created_by)
-    assert client.get(urls[0]).status_code == 403
+    doctor.deactivated_at = timezone.now()
+    doctor.save(update_fields=["deactivated_at"])
+    client.force_login(doctor)
+    assert client.get(url).status_code == 403
 
 
 def test_patient_search_performance_at_10000_patients(client, doctor, assistant):
@@ -234,7 +219,7 @@ def test_patient_search_performance_at_10000_patients(client, doctor, assistant)
         ],
         batch_size=1000,
     )
-    url = reverse("patients:patient_list")
+    url = reverse("patient_search")
 
     cases = (
         ("recent", {"q": ""}, 20),

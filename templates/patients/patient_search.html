@@ -1,16 +1,30 @@
-{% extends "clinic_base.html" %}
 {% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Patients · Pododiab</title>
+  <link rel="stylesheet" href="{% static 'css/patient-search.css' %}">
+  <script defer src="{% static 'js/patient-search.js' %}"></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="site-nav">
+    <a class="wordmark" href="{% url 'patient_search' %}">Pododiab</a>
+    <span class="session">{{ user.full_name }} · {{ user.get_role_display }}</span>
+  </div>
+</header>
+<main class="page">
+  {# PB-06 provides these patient creation and record routes. #}
+  {% url 'patients:create' as create_url %}
 
-{% block title %}Patients{% endblock %}
-{% block scripts %}<script defer src="{% static 'js/patient-search.js' %}"></script>{% endblock %}
-
-{% block content %}
   <div class="page-header">
     <h1>Patients</h1>
-    <a class="button" href="{% url 'patients:patient_create' %}">Nouveau patient</a>
+    {% if create_url %}<a class="button" href="{{ create_url }}">Nouveau patient</a>{% endif %}
   </div>
 
-  <form class="panel search-panel" method="get" action="{% url 'patients:patient_list' %}"
+  <form class="panel search-panel" method="get" action="{% url 'patient_search' %}"
         role="search" aria-label="Recherche de patients">
     <label for="patient-search">Rechercher un patient</label>
     <div class="search-controls">
@@ -20,7 +34,7 @@
         <kbd aria-hidden="true">/</kbd>
       </div>
       <button class="button" type="submit">Rechercher</button>
-      {% if query %}<a href="{% url 'patients:patient_list' %}">Effacer</a>{% endif %}
+      {% if query %}<a href="{% url 'patient_search' %}">Effacer la recherche</a>{% endif %}
     </div>
   </form>
 
@@ -49,8 +63,11 @@
           </thead>
           <tbody>
             {% for patient in page %}
+              {% url 'patients:detail' patient.pk as detail_url %}
               <tr>
-                <td><a class="patient-name" href="{% url 'patients:patient_detail' patient.pk %}">{{ patient.full_name }}</a></td>
+                <td class="patient-name">
+                  {% if detail_url %}<a href="{{ detail_url }}">{{ patient.full_name }}</a>{% else %}{{ patient.full_name }}{% endif %}
+                </td>
                 <td class="number">
                   {% with age=patient.age %}{% if age is None %}—{% else %}{{ age }} ans{% endif %}{% endwith %}
                 </td>
@@ -81,8 +98,10 @@
     {% else %}
       <div class="empty-state">
         <p>{% if query %}Aucun patient ne correspond à « {{ query }} ».{% else %}Aucun patient actif pour le moment.{% endif %}</p>
-        <a class="button button-secondary" href="{% url 'patients:patient_create' %}">Créer un patient</a>
+        {% if create_url %}<a class="button button-secondary" href="{{ create_url }}">Créer un patient</a>{% endif %}
       </div>
     {% endif %}
   </section>
-{% endblock %}
+</main>
+</body>
+</html>
