@@ -47,3 +47,67 @@ class MedicalEntry(models.Model):
 
     def __str__(self):
         return f"{self.get_category_display()} — {self.title}"
+
+
+class MedicalSummary(models.Model):
+    """Résumé médical libre du dossier, rédigé par le médecin.
+
+    Gardé hors de Patient : le modèle Patient ne contient que l'identité
+    administrative, visible par l'assistant(e).
+    """
+
+    patient = models.OneToOneField(
+        "patients.Patient",
+        on_delete=models.PROTECT,
+        related_name="medical_summary",
+    )
+    text = models.TextField(blank=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="medical_summaries_updated",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Résumé — {self.patient}"
+
+
+class Medication(models.Model):
+    """Traitement en cours du patient. Retiré avec removed_at, jamais supprimé."""
+
+    patient = models.ForeignKey(
+        "patients.Patient",
+        on_delete=models.PROTECT,
+        related_name="medications",
+    )
+    name = models.CharField(max_length=200)
+    dosage = models.CharField(max_length=100, blank=True)
+    frequency = models.CharField(max_length=200, blank=True)
+    duration = models.CharField(max_length=100, blank=True)
+    started_on = models.DateField()
+
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="medications_recorded",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    removed_at = models.DateTimeField(null=True, blank=True)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="medications_removed",
+    )
+
+    class Meta:
+        ordering = ["-started_on", "-created_at"]
+        indexes = [
+            models.Index(fields=["patient", "removed_at"], name="medication_patient_idx"),
+        ]
+
+    def __str__(self):
+        return self.name

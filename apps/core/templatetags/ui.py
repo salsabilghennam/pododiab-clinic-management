@@ -1,8 +1,12 @@
+from decimal import Decimal
+
 from django import template
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
 register = template.Library()
+
+NARROW_NBSP = "\u202f"
 
 
 @register.filter
@@ -41,6 +45,24 @@ _ICONS = {
     '<path d="m16 17 5-5-5-5M21 12H9"/>',
     "chevron-left": '<path d="m15 18-6-6 6-6"/>',
     "chevron-right": '<path d="m9 18 6-6-6-6"/>',
+    "dashboard": '<rect x="3" y="3" width="7" height="9" rx="1"/>'
+    '<rect x="14" y="3" width="7" height="5" rx="1"/>'
+    '<rect x="14" y="12" width="7" height="9" rx="1"/>'
+    '<rect x="3" y="16" width="7" height="5" rx="1"/>',
+    "history": '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>',
+    "user-plus": '<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/>'
+    '<path d="M19 8v6M16 11h6"/>',
+    "clipboard-plus": '<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 2h6v4H9z"/>'
+    '<path d="M12 11v6M9 14h6"/>',
+    "banknote": '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/>'
+    '<path d="M6 12h.01M18 12h.01"/>',
+    "printer": '<path d="M6 9V2h12v7"/><rect x="2" y="9" width="20" height="9" rx="2"/>'
+    '<path d="M6 14h12v8H6z"/>',
+    "trash": '<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6"/>',
+    "info": '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+    "archive": '<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v12h16V8M10 12h4"/>',
+    "file-text": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>'
+    '<path d="M14 2v6h6M8 13h8M8 17h8M8 9h2"/>',
 }
 
 
@@ -56,3 +78,31 @@ def icon(name, size=18, css=""):
         size,
         mark_safe(paths),
     )
+
+
+@register.filter
+def dzd(value):
+    """1234567.5 -> « 1 234 567,50 » (espace fine insécable, virgule décimale)."""
+    if value is None or value == "":
+        return ""
+    amount = Decimal(value).quantize(Decimal("0.01"))
+    sign = "-" if amount < 0 else ""
+    whole, cents = f"{abs(amount):.2f}".split(".")
+    groups = []
+    while whole:
+        groups.insert(0, whole[-3:])
+        whole = whole[:-3]
+    return sign + NARROW_NBSP.join(groups) + "," + cents
+
+
+@register.filter
+def thousands(value):
+    """1284 -> « 1 284 »."""
+    return dzd(value).split(",")[0] if value not in (None, "") else ""
+
+
+@register.filter
+def toast_parts(message):
+    """« Titre|Sous-titre » -> ("Titre", "Sous-titre")."""
+    title, _, sub = str(message).partition("|")
+    return title, sub

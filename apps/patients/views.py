@@ -2,17 +2,22 @@ import copy
 import logging
 import re
 import unicodedata
+from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import DatabaseError, transaction
-from django.db.models import F, Q, Value
-from django.db.models.functions import Replace
+from django.db.models import DecimalField, F, Max, OuterRef, Q, Subquery, Sum, Value
+from django.db.models.functions import Coalesce, Replace
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET
+
+from apps.billing.models import Payment
+from apps.consultations.models import Consultation
+from apps.medical.views import view_record
 
 from .forms import PatientForm, find_phone_duplicate
 from .models import Patient
@@ -28,16 +33,21 @@ def _strip_accents(text):
     )
 
 
-def search_patients(query):
+STATUS_FILTERS = {"actifs": "Actifs", "archives": "Archivés", "tous": "Tous"}
+
+
+def search_patients(query, status="actifs"):
     """Patients actifs filtrés par nom, prénom, référence ou téléphone.
 
     Chaque mot de la recherche doit correspondre à au moins un champ, ce qui
     permet de taper « amine bensalem » comme « bensalem amine ». Les accents et
     la casse sont ignorés des deux côtés.
     """
-    qs = Patient.objects.filter(archived_at__isnull=True).annotate(
-        phone_digits=Replace(F("phone"), Value(" "), Value(""))
-    )
+    qs = Patient.objects.annotate(phone_digits=Replace(F("phone"), Value(" "), Value("")))
+    if status == "actifs":
+        qs = qs.filter(archived_at__isnull=True)
+    elif status == "archives":
+        qs = qs.filter(archived_at__isnull=False)
     for term in _strip_accents(query).split():
         condition = (
             Q(last_name__unaccent__icontains=term)
@@ -51,17 +61,71 @@ def search_patients(query):
     return qs
 
 
+def with_clinical_columns(qs):
+    """Colonnes de la vue médecin : dernière consultation et solde restant dû.
+
+    Le solde porte sur les consultations finalisées : honoraires moins
+    paiements. Sans consultation finalisée, il reste vide (affiché « — »).
+    """
+    fees = (
+        Consultation.objects.filter(patient=OuterRef("pk"), status=Consultation.Status.FINAL)
+        .values("patient")
+        .annotate(total=Sum("fee_amount"))
+        .values("total")
+    )
+    paid = (
+        Payment.objects.filter(
+            consultation__patient=OuterRef("pk"),
+            consultation__status=Consultation.Status.FINAL,
+        )
+        .values("consultation__patient")
+        .annotate(total=Sum("amount"))
+        .values("total")
+    )
+    zero = Value(Decimal("0"), output_field=DecimalField(max_digits=12, decimal_places=2))
+    return qs.annotate(
+        last_consultation=Max(
+            "consultations__consulted_at",
+            filter=~Q(consultations__status=Consultation.Status.VOID),
+        ),
+        fees_total=Subquery(fees, output_field=DecimalField(max_digits=12, decimal_places=2)),
+        balance=Coalesce(Subquery(fees), zero) - Coalesce(Subquery(paid), zero),
+    )
+
+
 @login_required
 def patient_list(request):
     query = " ".join(request.GET.get("q", "").split())
-    patients = search_patients(query).select_related("updated_by")
+    is_doctor = request.user.is_doctor
+    # L'assistant(e) ne voit que les dossiers actifs ; le filtre est réservé au médecin.
+    status = request.GET.get("statut", "actifs") if is_doctor else "actifs"
+    if status not in STATUS_FILTERS:
+        status = "actifs"
+
+    patients = search_patients(query, status).select_related("updated_by")
+    if is_doctor:
+        patients = with_clinical_columns(patients)
+        # Les agrégats font tomber l'ordre par défaut du modèle : on le redonne.
+        patients = patients.order_by(
+            *(["last_name", "first_name", "pk"] if query else ["-updated_at", "pk"])
+        )
     page = Paginator(patients, PAGE_SIZE).get_page(request.GET.get("page"))
+
+    archived_matches = 0
+    if is_doctor and query and status == "actifs" and page.paginator.count == 0:
+        archived_matches = search_patients(query, "archives").count()
+
     context = {
         "query": query,
         "page": page,
         "total": page.paginator.count,
+        "status": status,
+        "status_label": STATUS_FILTERS[status],
+        "status_filters": STATUS_FILTERS,
+        "archived_matches": archived_matches,
     }
-    return render(request, "patients/patient_list.html", context)
+    template = "patients/patient_list_doctor.html" if is_doctor else "patients/patient_list.html"
+    return render(request, template, context)
 
 
 def _save_form(request, form, template, context, *, created):
@@ -106,6 +170,8 @@ def patient_detail(request, pk):
     patient = get_object_or_404(
         Patient.objects.select_related("created_by", "updated_by"), pk=pk
     )
+    if request.user.is_doctor:
+        return view_record(request, patient)
     return render(request, "patients/patient_detail.html", {"patient": patient})
 
 

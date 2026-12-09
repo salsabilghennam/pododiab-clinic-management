@@ -37,6 +37,55 @@
     if (toast.hasAttribute("data-autohide")) setTimeout(close, 6000);
   });
 
+  // Bouton « Imprimer » du dossier.
+  document.querySelectorAll("[data-print]").forEach(function (btn) {
+    btn.addEventListener("click", function () { window.print(); });
+  });
+
+  // Résumé médical : lecture seule jusqu'au clic, puis édition sur place.
+  var summaryForm = document.querySelector("[data-summary]");
+  if (summaryForm) {
+    var area = summaryForm.querySelector("textarea");
+    var editBtn = summaryForm.querySelector("[data-summary-edit]");
+    var dirty = summaryForm.querySelector("[data-summary-dirty]");
+    var idle = summaryForm.querySelector("[data-summary-idle]");
+    var editing = summaryForm.querySelector("[data-summary-editing]");
+    var saved = area.value;
+    var startEdit = function () {
+      if (!editBtn || !area.readOnly) return;
+      area.readOnly = false;
+      editBtn.hidden = true;
+      idle.hidden = true;
+      editing.hidden = false;
+      area.focus();
+      area.setSelectionRange(area.value.length, area.value.length);
+    };
+    var stopEdit = function () {
+      area.value = saved;
+      area.readOnly = true;
+      editBtn.hidden = false;
+      dirty.hidden = true;
+      idle.hidden = false;
+      editing.hidden = true;
+    };
+    if (editBtn) {
+      editBtn.addEventListener("click", startEdit);
+      area.addEventListener("click", startEdit);
+      summaryForm.querySelector("[data-summary-cancel]").addEventListener("click", stopEdit);
+      area.addEventListener("input", function () {
+        dirty.hidden = area.value === saved;
+      });
+      area.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+          e.preventDefault();
+          summaryForm.requestSubmit();
+        } else if (e.key === "Escape") {
+          stopEdit();
+        }
+      });
+    }
+  }
+
   var form = document.querySelector("[data-patient-form]");
   if (!form) return;
 

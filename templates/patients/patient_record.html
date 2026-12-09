@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% load ui %}
+
+{% block title %}{{ patient.display_name }}{% endblock %}
+
+{% block breadcrumb %}
+<a href="{% url 'patients:list' %}">Patients</a><span class="sep">/</span><span class="current">{{ patient.display_name }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="patient-head record-head">
+  <div class="record-top">
+    <div>
+      <h1>{{ patient.display_name }}
+        {% if patient.is_archived %}<span class="status archived">Archivé</span>{% else %}<span class="status">Actif</span>{% endif %}
+      </h1>
+      <p class="meta-line">
+        <span class="ref">{{ patient.reference }}</span>
+        {% if patient.age is not None %}<span class="dot">·</span>{{ patient.age }} an{{ patient.age|pluralize }}{% endif %}
+        {% if patient.sex %}<span class="dot">·</span>{{ patient.get_sex_display }}{% endif %}
+      </p>
+      <p class="meta-line">
+        <span class="mono">{{ patient.phone }}</span>
+        {% if patient.address %}<span class="dot">·</span>{{ patient.address }}{% endif %}
+      </p>
+    </div>
+    <div class="head-actions">
+      <button type="button" class="btn btn-primary" disabled title="Bientôt disponible">{% icon "clipboard-plus" 19 %} Nouvelle consultation</button>
+      <button type="button" class="btn btn-outline" data-print>{% icon "printer" 19 %} Imprimer</button>
+      <details class="menu">
+        <summary class="btn btn-outline btn-icon" style="height:42px;width:42px" aria-label="Plus d'actions">{% icon "more" 18 %}</summary>
+        <div class="menu-panel">
+          {% if not patient.is_archived %}
+          <a class="menu-link" href="{% url 'patients:update' patient.pk %}">{% icon "pencil" 16 %} Modifier l'identité</a>
+          {% endif %}
+          <span class="menu-link muted">Créé le {{ patient.created_at|date:"d/m/Y" }} par {{ patient.created_by.full_name }}</span>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  {% for allergy in allergies %}
+  <div class="allergy" role="note">
+    {% icon "alert-triangle" 20 %}
+    <div><strong>Allergie : {{ allergy.title }}.</strong>{% if allergy.details %}{{ allergy.details }}{% endif %}</div>
+  </div>
+  {% endfor %}
+
+  <nav class="tabs" aria-label="Sections du dossier">
+    <a href="?onglet=apercu"{% if tab == "apercu" %} aria-current="page"{% endif %}>Vue d'ensemble</a>
+    <a href="?onglet=consultations"{% if tab == "consultations" %} aria-current="page"{% endif %}>Consultations <span class="count">{{ counts.consultations }}</span></a>
+    <a href="?onglet=documents"{% if tab == "documents" %} aria-current="page"{% endif %}>Documents <span class="count">{{ counts.documents }}</span></a>
+  </nav>
+</div>
+
+{% if tab == "apercu" %}
+{# ---------- Résumé médical ---------- #}
+<section class="card block">
+  <form method="post" action="{% url 'patients:summary_update' patient.pk %}" class="card-body-pad" data-summary>
+    {% csrf_token %}
+    <div class="block-head" style="padding:0 0 16px;border:0">
+      <h2 id="summary-title">Résumé médical</h2>
+      {% if not patient.is_archived %}
+      <button type="button" class="btn btn-outline" data-summary-edit>{% icon "pencil" 17 %} Modifier le résumé</button>
+      <span class="pill pill-draft" data-summary-dirty hidden>Non enregistré</span>
+      {% endif %}
+    </div>
+    <label class="visually-hidden" for="summary-text">Résumé médical</label>
+    <textarea id="summary-text" name="text" class="summary-text" readonly
+              placeholder="Ajoutez les antécédents, allergies, interventions et informations utiles au suivi de ce patient…">{{ summary.text }}</textarea>
+    <div class="summary-foot" data-summary-idle>
+      {% icon "history" 15 %}
+      {% if patient.is_archived %}
+      <span>Dossier archivé : lecture seule.</span>
+      {% elif summary and summary.text %}
+      <span>Cliquez dans le texte pour le modifier. <span aria-hidden="true">&nbsp;·&nbsp;</span> Dernière modification par {{ summary.updated_by.full_name }} le {{ summary.updated_at|date:"d/m/Y à H:i" }}.</span>
+      {% else %}
+      <span>Champ libre, modifiable directement. Cliquez dans le texte pour commencer.</span>
+      {% endif %}
+    </div>
+    <div class="summary-foot" data-summary-editing hidden>
+      {% icon "pencil" 15 %}
+      <span>Modification en cours. Entrée pour un retour à la ligne, Ctrl + Entrée pour enregistrer.</span>
+      <span class="spacer"></span>
+      <button type="button" class="btn btn-outline" data-summary-cancel>Annuler</button>
+      <button type="submit" class="btn btn-primary">{% icon "check" 18 %} Enregistrer</button>
+    </div>
+  </form>
+</section>
+
+{# ---------- Médicaments ---------- #}
+<section class="card table-card block" id="medicaments">
+  <header class="block-head">
+    <h2>Médicaments {% if medications %}<span class="chip">{{ medications|length }} en cours</span>{% endif %}</h2>
+    {% if not patient.is_archived %}
+    <a class="btn btn-outline{% if med_form and not editing_id %} is-disabled{% endif %}" href="?ajouter=medicament#medicaments" style="color:var(--ink)">{% icon "plus" 18 %} Ajouter un médicament</a>
+    {% endif %}
+  </header>
+
+  {% if medications or med_form %}
+  <table class="patients">
+    <thead>
+      <tr>
+        <th scope="col" style="width:30%">Médicament</th>
+        <th scope="col" style="width:10%">Dosage</th>
+        <th scope="col" style="width:22%">Fréquence</th>
+        <th scope="col" style="width:12%">Durée</th>
+        <th scope="col">Depuis le</th>
+        <th scope="col" style="width:100px"><span class="visually-hidden">Actions</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% if med_form and not editing_id %}
+      {% include "patients/includes/medication_form_row.html" %}
+      {% endif %}
+      {% for med in medications %}
+      {% if editing_id == med.pk %}
+      {% include "patients/includes/medication_form_row.html" with med=med %}
+      {% else %}
+      <tr>
+        <td class="name"><span style="color:var(--navy);font-weight:500">{{ med.name }}</span></td>
+        <td>{{ med.dosage|default:"—" }}</td>
+        <td title="{{ med.frequency }}">{{ med.frequency|default:"—"|truncatechars:34 }}</td>
+        <td>{{ med.duration|default:"—" }}</td>
+        <td>{{ med.started_on|date:"d/m/Y" }}</td>
+        <td>
+          {% if not patient.is_archived %}
+          <div class="row-actions">
+            <a class="btn btn-outline btn-icon" href="?modifier={{ med.pk }}#medicaments" aria-label="Modifier {{ med.name }}" title="Modifier">{% icon "pencil" 16 %}</a>
+            <details class="menu">
+              <summary class="btn btn-outline btn-icon btn-danger-ghost" aria-label="Retirer {{ med.name }}" title="Retirer">{% icon "trash" 16 %}</summary>
+              <div class="menu-panel">
+                <form method="post" action="{% url 'patients:medication_remove' patient.pk med.pk %}">{% csrf_token %}
+                  <button type="submit" style="color:var(--danger)">{% icon "trash" 16 %} Retirer {{ med.name }}</button>
+                </form>
+              </div>
+            </details>
+          </div>
+          {% endif %}
+        </td>
+      </tr>
+      {% endif %}
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">
+    {% icon "file-text" 34 %}
+    <h2>Aucun médicament enregistré.</h2>
+    <p>Ajoutez les traitements en cours avec leur dosage, leur fréquence<br>et leur durée.</p>
+    {% if not patient.is_archived %}
+    <div class="actions"><a class="btn btn-primary" href="?ajouter=medicament#medicaments">{% icon "plus" 18 %} Ajouter un médicament</a></div>
+    {% endif %}
+  </div>
+  {% endif %}
+  <p class="block-foot">{% icon "info" 15 %} Les médicaments prescrits lors d’une consultation seront ajoutés automatiquement à cette liste et imprimés sur l’ordonnance.</p>
+</section>
+
+{% elif tab == "consultations" %}
+<section class="card table-card block">
+  <header class="block-head"><h2>Consultations</h2></header>
+  {% if consultations %}
+  <table class="patients">
+    <thead><tr><th scope="col" style="width:18%">Date</th><th scope="col">Motif</th><th scope="col">Diagnostic</th><th scope="col">Statut</th><th scope="col" class="num">Honoraires</th></tr></thead>
+    <tbody>
+      {% for c in consultations %}
+      <tr>
+        <td class="mono">{{ c.consulted_at|date:"d/m/Y · H:i" }}</td>
+        <td>{{ c.chief_complaint|default:"—"|truncatechars:60 }}</td>
+        <td>{{ c.diagnosis|default:"—"|truncatechars:50 }}</td>
+        <td><span class="pill pill-{{ c.status }}">{{ c.get_status_display }}</span></td>
+        <td class="num">{{ c.fee_amount|dzd }} DZD</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">
+    {% icon "clipboard-plus" 34 %}
+    <h2>Aucune consultation pour ce patient.</h2>
+    <p>La saisie des consultations arrive prochainement.</p>
+  </div>
+  {% endif %}
+</section>
+
+{% else %}
+<section class="card table-card block">
+  <header class="block-head"><h2>Documents</h2></header>
+  {% if documents %}
+  <table class="patients">
+    <thead><tr><th scope="col">Fichier</th><th scope="col">Légende</th><th scope="col">Consultation du</th><th scope="col">Ajouté le</th></tr></thead>
+    <tbody>
+      {% for d in documents %}
+      <tr>
+        <td class="name">{{ d.original_name }}</td>
+        <td>{{ d.caption|default:"—" }}</td>
+        <td>{{ d.consultation.consulted_at|date:"d/m/Y" }}</td>
+        <td>{{ d.uploaded_at|date:"d/m/Y" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">
+    {% icon "file-text" 34 %}
+    <h2>Aucun document.</h2>
+    <p>Les images et PDF joints aux consultations apparaîtront ici.</p>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}
