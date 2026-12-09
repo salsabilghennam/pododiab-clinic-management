@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load ui %}
+
+{% block title %}{{ patient.display_name }}{% endblock %}
+
+{% block breadcrumb %}
+<a href="{% url 'patients:list' %}">Patients</a><span class="sep">/</span><span class="current">{{ patient.display_name }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="patient-head">
+  <div>
+    <h1>{{ patient.display_name }}
+      {% if patient.is_archived %}<span class="status archived">Archivé</span>{% else %}<span class="status">Actif</span>{% endif %}
+    </h1>
+    <p class="meta-line">
+      <span class="ref">{{ patient.reference }}</span>
+      {% if patient.age is not None %}<span class="dot">·</span>{{ patient.age }} an{{ patient.age|pluralize }}{% endif %}
+      {% if patient.sex %}<span class="dot">·</span>{{ patient.get_sex_display }}{% endif %}
+    </p>
+    <p class="meta-line">
+      <span class="mono">{{ patient.phone }}</span>
+      {% if patient.address %}<span class="dot">·</span>{{ patient.address|linebreaksbr }}{% endif %}
+    </p>
+  </div>
+  {% if not patient.is_archived %}
+  <a class="btn btn-primary" href="{% url 'patients:update' patient.pk %}">{% icon "pencil" 18 %} Modifier</a>
+  {% endif %}
+</div>
+
+<div class="detail-grid">
+  <section class="card card-pad">
+    <h2>Identité</h2>
+    <dl class="rows">
+      <dt>Nom</dt><dd>{{ patient.last_name }}</dd>
+      <dt>Prénom</dt><dd>{{ patient.first_name }}</dd>
+      <dt>Date de naissance</dt>
+      <dd>{% if patient.date_of_birth %}{{ patient.date_of_birth|date:"d/m/Y" }}&nbsp; ({{ patient.age }} an{{ patient.age|pluralize }}){% else %}<span class="muted">Non renseignée</span>{% endif %}</dd>
+      <dt>Sexe</dt><dd>{% if patient.sex %}{{ patient.get_sex_display }}{% else %}<span class="muted">Non renseigné</span>{% endif %}</dd>
+      <dt>Référence</dt><dd><span class="ref">{{ patient.reference }}</span></dd>
+    </dl>
+  </section>
+
+  <section class="card card-pad">
+    <h2>Contact</h2>
+    <dl class="stack">
+      <dt>Téléphone</dt><dd class="mono">{{ patient.phone }}</dd>
+      <dt>Adresse</dt><dd>{% if patient.address %}{{ patient.address|linebreaksbr }}{% else %}<span class="muted">Non renseignée</span>{% endif %}</dd>
+    </dl>
+    <hr class="divider">
+    <dl class="stack">
+      <div class="stack-split">
+        <div><dt>Créé le</dt><dd>{{ patient.created_at|date:"d/m/Y à H:i" }}</dd></div>
+        <div><dt>Modifié le</dt><dd>{{ patient.updated_at|date:"d/m/Y à H:i" }}</dd></div>
+      </div>
+      <dt>Créé par</dt><dd style="margin-bottom:0">{{ patient.created_by.full_name }}</dd>
+    </dl>
+  </section>
+</div>
+
+{% if user.role != "doctor" %}
+<p class="note">{% icon "lock" 15 %} Dossier administratif. Les informations médicales sont réservées au médecin.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,87 @@
+{% load static ui %}<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Pododiab{% endblock %} · Pododiab</title>
+  <link rel="stylesheet" href="{% static 'css/pododiab.css' %}">
+</head>
+<body>
+{% block body %}
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="{% url 'patients:list' %}">
+      <span class="brand-logo">{% include "includes/logo.svg" %}</span>
+      <span><span class="brand-name">Pododiab</span><span class="brand-sub">Gestion des patients</span></span>
+    </a>
+    <ul class="nav">
+      <li><a href="{% url 'patients:list' %}" class="active" aria-current="page">{% icon "users" 20 %} Patients</a></li>
+      <li><span class="nav-item" aria-disabled="true">{% icon "calendar" 20 %} Rendez-vous <span class="badge-soon">Bientôt</span></span></li>
+    </ul>
+    <div class="sidebar-foot">
+      <ul class="nav" style="padding:0 0 6px">
+        <li><span class="nav-item" aria-disabled="true">{% icon "user" 20 %} Mon compte</span></li>
+      </ul>
+      <div class="sidebar-user">
+        <span class="avatar">{{ user|initials }}</span>
+        <span class="who"><span class="who-name">{{ user.full_name }}</span><span class="who-role">{{ user.get_role_display }}</span></span>
+        <details class="menu">
+          <summary class="icon-btn" aria-label="Plus d'options">{% icon "more" 20 %}</summary>
+          <div class="menu-panel up">
+            <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+              <button type="submit">{% icon "log-out" 16 %} Se déconnecter</button>
+            </form>
+          </div>
+        </details>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="breadcrumb">{% block breadcrumb %}{% endblock %}</div>
+      <form class="topsearch" role="search" method="get" action="{% url 'patients:list' %}">
+        {% icon "search" 17 %}
+        <label class="visually-hidden" for="top-q">Rechercher un patient</label>
+        <input id="top-q" type="search" name="q" placeholder="Rechercher un patient…" autocomplete="off" data-shortcut="/">
+        <kbd>/</kbd>
+      </form>
+      <details class="menu">
+        <summary class="user-chip">
+          <span class="avatar">{{ user|initials }}</span>
+          <span><span class="who-name">{{ user.full_name }}</span><span class="who-role">{{ user.get_role_display }}</span></span>
+          {% icon "chevron-down" 18 "muted" %}
+        </summary>
+        <div class="menu-panel">
+          <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+            <button type="submit">{% icon "log-out" 16 %} Se déconnecter</button>
+          </form>
+        </div>
+      </details>
+    </header>
+
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+{% if messages %}
+<div class="toasts" aria-live="polite">
+  {% for message in messages %}
+  <div class="toast" role="status" data-autohide>
+    {% if message.level_tag == "error" %}{% icon "alert-circle" 20 "ko" %}{% else %}{% icon "check-circle" 20 "ok" %}{% endif %}
+    <div class="toast-body">
+      {{ message }}
+      {% if "created" in message.extra_tags and patient %}<small>Référence attribuée : {{ patient.reference }}</small>{% endif %}
+    </div>
+    <button type="button" class="icon-btn" data-dismiss aria-label="Fermer">{% icon "x" 16 %}</button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
+<script src="{% static 'js/pododiab.js' %}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

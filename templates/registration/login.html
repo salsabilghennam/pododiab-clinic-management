@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Connexion{% endblock %}
+{% block body %}
+<div class="login-wrap">
+  <form method="post" class="card login-card" novalidate>
+    {% csrf_token %}
+    <div class="brand">
+      <span class="brand-logo">{% include "includes/logo.svg" %}</span>
+      <span><span class="brand-name">Pododiab</span><span class="brand-sub">Gestion des patients</span></span>
+    </div>
+    {% if form.errors %}
+    <div class="alert alert-danger" role="alert"><div>Identifiant ou mot de passe incorrect.</div></div>
+    {% endif %}
+    <div class="field">
+      <label for="id_username">Identifiant</label>
+      <input class="input" id="id_username" name="username" value="{{ form.username.value|default:'' }}" autocomplete="username" autofocus required>
+    </div>
+    <div class="field">
+      <label for="id_password">Mot de passe</label>
+      <input class="input" id="id_password" type="password" name="password" autocomplete="current-password" required>
+    </div>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" class="btn btn-primary">Se connecter</button>
+  </form>
+</div>
+{% endblock %}

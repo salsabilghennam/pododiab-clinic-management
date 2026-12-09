@@ -18,6 +18,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",
     "apps.core",
     "apps.accounts",
     "apps.patients",
@@ -92,5 +93,9 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Private files (patient documents) are never served through a public URL.
 MEDIA_ROOT = BASE_DIR / "private_media"
+
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "patients:list"
+LOGOUT_REDIRECT_URL = "login"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% load ui %}
+
+{% block title %}Patients{% endblock %}
+{% block breadcrumb %}<span class="current">Patients</span>{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Patients</h1>
+    <p class="lead">Recherchez un patient ou créez un nouveau dossier.</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'patients:create' %}">{% icon "plus" 20 %} Nouveau patient</a>
+</div>
+
+<section class="card search-card">
+  <form method="get" role="search" class="search-row">
+    <div class="search-input">
+      {% icon "search" 18 %}
+      <label class="visually-hidden" for="q">Nom, prénom, téléphone ou référence</label>
+      <input id="q" type="text" name="q" value="{{ query }}" placeholder="Nom, prénom, téléphone ou référence" autocomplete="off" data-shortcut="/" {% if query %}autofocus{% endif %}>
+      {% if query %}<a class="icon-btn" href="{% url 'patients:list' %}" aria-label="Effacer la recherche">{% icon "x" 18 %}</a>{% endif %}
+    </div>
+    <button type="submit" class="btn btn-primary">Rechercher</button>
+  </form>
+  <p class="search-help">La recherche ignore les accents et la casse. <span aria-hidden="true">&nbsp;·&nbsp;</span> Raccourci : touche /</p>
+</section>
+
+{% if query %}
+<div class="results-head">
+  <span>{{ total }} patient{% if total > 1 %}s{% endif %} trouvé{% if total > 1 %}s{% endif %} pour « {{ query }} »</span>
+  <a href="{% url 'patients:list' %}">{% icon "x" 18 %} Tout effacer</a>
+</div>
+{% elif total %}
+<div class="results-head"><span>{{ total }} patient{{ total|pluralize }}</span></div>
+{% endif %}
+
+<div class="card table-card">
+  <table class="patients">
+    <thead>
+      <tr>
+        <th scope="col" style="width:30%">Nom</th>
+        <th scope="col">Téléphone</th>
+        <th scope="col">Naissance / Âge</th>
+        <th scope="col">Référence</th>
+        <th scope="col">Dernière modification</th>
+      </tr>
+    </thead>
+    {% if page.object_list %}
+    <tbody>
+      {% for p in page.object_list %}
+      <tr data-href="{{ p.get_absolute_url }}">
+        <td class="name"><a href="{{ p.get_absolute_url }}">{{ p.last_name }} {{ p.first_name }}</a></td>
+        <td class="mono">{{ p.phone }}</td>
+        <td>{% if p.date_of_birth %}{{ p.date_of_birth|date:"d/m/Y" }} <span class="muted">· {{ p.age }} an{{ p.age|pluralize }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td><span class="ref">{{ p.reference }}</span></td>
+        <td>{{ p.updated_at|date:"d/m/Y à H:i" }}{% if p.updated_by %}<br><span class="muted">par {{ p.updated_by.full_name }}</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    {% endif %}
+  </table>
+
+  {% if not page.object_list %}
+  <div class="empty">
+    {% icon "search" 36 %}
+    {% if query %}
+    <h2>Aucun patient ne correspond à « {{ query }} ».</h2>
+    <p>Vérifiez l’orthographe ou créez un nouveau dossier.</p>
+    <div class="actions">
+      <a class="btn btn-outline" href="{% url 'patients:list' %}">{% icon "x" 18 %} Effacer la recherche</a>
+      <a class="btn btn-primary" href="{% url 'patients:create' %}">{% icon "plus" 20 %} Nouveau patient</a>
+    </div>
+    {% else %}
+    <h2>Aucun patient pour le moment.</h2>
+    <p>Créez le premier dossier pour commencer.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="{% url 'patients:create' %}">{% icon "plus" 20 %} Nouveau patient</a>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if page.paginator.num_pages > 1 %}
+  <div class="pager">
+    <span>Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+    <nav aria-label="Pagination">
+      {% if page.has_previous %}<a class="btn btn-outline" href="?{% if query %}q={{ query|urlencode }}&amp;{% endif %}page={{ page.previous_page_number }}">{% icon "chevron-left" 16 %} Précédente</a>{% endif %}
+      {% if page.has_next %}<a class="btn btn-outline" href="?{% if query %}q={{ query|urlencode }}&amp;{% endif %}page={{ page.next_page_number }}">Suivante {% icon "chevron-right" 16 %}</a>{% endif %}
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
