@@ -1,0 +1,18 @@
+{% extends "layouts/shell.html" %}{% load pododiab %}
+{% block title %}Accès refusé{% endblock %}
+
+{% block content %}
+<div class="mx-auto flex max-w-xl flex-col items-center px-6 py-24 text-center">
+  <div class="flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-700">{% icon "shield-alert" 28 %}</div>
+  <p class="mt-4 text-xs font-semibold uppercase tracking-wide text-red-700">Erreur 403</p>
+  <h1 class="mt-1 text-3xl font-semibold text-blue-900">Accès refusé</h1>
+  <p class="mt-3 text-slate-600">Cette section est réservée au médecin.</p>
+
+  <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+    <a href="{% url 'patients:list' %}" class="inline-flex h-11 items-center gap-2 rounded-lg bg-blue-700 px-5 font-semibold text-white hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2">{% icon "users" 18 %} Retour aux patients</a>
+    <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
+      <button type="submit" class="inline-flex h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-5 font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2">{% icon "log-out" 18 %} Se déconnecter</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "layouts/shell.html" %}{% load pododiab %}
+{% block title %}{{ patient.full_name }}{% endblock %}
+
+{% block content %}
+{#Administrative record: identity + contact ONLY#}
+<div class="mx-auto max-w-6xl px-6 py-8">
+
+  <nav aria-label="Fil d'Ariane" class="mb-4 text-sm text-slate-600">
+    <a href="{% url 'patients:list' %}" class="rounded hover:text-blue-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700">Patients</a>
+    <span aria-hidden="true" class="mx-1">/</span>
+    <span aria-current="page" class="text-blue-900">{{ patient.full_name }}</span>
+  </nav>
+
+  <div class="mb-6 flex items-start justify-between gap-4">
+    <div>
+      <h1 class="flex flex-wrap items-center gap-3 text-3xl font-semibold text-blue-900">
+        {{ patient.full_name }}
+        {% if patient.is_archived %}
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-sm font-medium text-amber-900">{% icon "archive" 14 %} Archivé</span>
+        {% endif %}
+      </h1>
+      <p class="mt-1 text-slate-600"><span class="font-mono text-sm">{{ patient.reference }}</span> · Dossier administratif</p>
+    </div>
+    <a href="{% url 'patients:edit' patient.pk %}"
+       class="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg bg-blue-700 px-5 font-semibold text-white hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2">{% icon "pencil" 18 %} Modifier</a>
+  </div>
+
+  <div class="grid gap-6 md:grid-cols-2">
+
+    <section aria-labelledby="identite-titre" class="rounded-xl border border-slate-200 bg-white shadow-sm">
+      <h2 id="identite-titre" class="border-b border-slate-200 px-6 py-4 text-lg font-semibold text-blue-900">Identité</h2>
+      <dl class="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-3 px-6 py-5 text-sm">
+        <dt class="text-slate-600">Nom</dt><dd class="font-medium">{{ patient.last_name }}</dd>
+        <dt class="text-slate-600">Prénom</dt><dd class="font-medium">{{ patient.first_name }}</dd>
+        <dt class="text-slate-600">Date de naissance</dt>
+        <dd class="font-medium">{% if patient.date_of_birth %}{{ patient.date_of_birth|date:"d/m/Y" }} ({{ patient.age }} ans){% else %}<span class="font-normal text-slate-500">Non renseignée</span>{% endif %}</dd>
+        <dt class="text-slate-600">Sexe</dt><dd class="font-medium">{{ patient.get_sex_display|default:"—" }}</dd>
+        <dt class="text-slate-600">Référence</dt><dd class="font-mono font-medium">{{ patient.reference }}</dd>
+      </dl>
+    </section>
+
+    <section aria-labelledby="contact-titre" class="rounded-xl border border-slate-200 bg-white shadow-sm">
+      <h2 id="contact-titre" class="border-b border-slate-200 px-6 py-4 text-lg font-semibold text-blue-900">Contact</h2>
+      <dl class="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-3 px-6 py-5 text-sm">
+        <dt class="text-slate-600">Téléphone</dt><dd class="font-medium">{{ patient.phone }}</dd>
+        <dt class="text-slate-600">Adresse</dt><dd class="whitespace-pre-line font-medium">{{ patient.address|default:"—" }}</dd>
+      </dl>
+    </section>
+  </div>
+
+  <p class="mt-6 flex items-center gap-2 text-sm text-slate-600">{% icon "lock" 16 %} Dossier administratif. Les informations médicales sont réservées au médecin.</p>
+</div>
+{% endblock %}

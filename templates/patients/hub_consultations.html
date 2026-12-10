@@ -1,0 +1,27 @@
+{% extends "patients/hub_base.html" %}
+
+{% block hub_content %}
+{# Simple read-only list. The consultation form / detail belong to the consultations story (PB-12). #}
+<section aria-labelledby="consultations-titre" class="rounded-xl border border-slate-200 bg-white shadow-sm">
+  <h2 id="consultations-titre" class="border-b border-slate-200 px-6 py-4 text-lg font-semibold text-blue-900">Consultations</h2>
+  {% if consultations %}
+    <table class="w-full text-left text-sm">
+      <thead class="border-b border-slate-200 text-slate-600">
+        <tr><th scope="col" class="px-6 py-3 font-medium">Date</th><th scope="col" class="px-6 py-3 font-medium">Motif</th><th scope="col" class="px-6 py-3 font-medium">Diagnostic</th><th scope="col" class="px-6 py-3 font-medium">Statut</th></tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for c in consultations %}
+          <tr>
+            <td class="whitespace-nowrap px-6 py-3">{{ c.consulted_at|date:"d/m/Y H:i" }}</td>
+            <td class="px-6 py-3">{{ c.chief_complaint|default:"—" }}</td>
+            <td class="px-6 py-3">{{ c.diagnosis|default:"—" }}</td>
+            <td class="px-6 py-3">{{ c.get_status_display }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="px-6 py-6 text-sm text-slate-500">Aucune consultation enregistrée.</p>
+  {% endif %}
+</section>
+{% endblock %}

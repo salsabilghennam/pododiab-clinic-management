@@ -1,0 +1,57 @@
+{% extends "layouts/shell.html" %}{% load static pododiab %}
+{% block title %}Connexion{% endblock %}
+
+{% block content %}
+<div class="flex min-h-screen flex-col items-center justify-center px-6 py-10">
+  <div class="mb-6 flex items-center gap-3 text-lg font-semibold text-blue-900">
+    <img src="{% static 'img/logo.svg' %}" alt="" width="32" height="32"> Pododiab
+  </div>
+
+  <div class="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
+    <p class="text-xs font-semibold uppercase tracking-wide text-blue-700">Espace professionnel</p>
+    <h1 class="mt-1 text-2xl font-semibold text-blue-900">Connexion</h1>
+    <p class="mb-6 mt-1 text-sm text-slate-600">Accédez à votre espace de travail.</p>
+
+    {# One generic error slot: we never say which field was wrong. #}
+    {% if form.non_field_errors %}
+      <div id="login-error" role="alert" class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ form.non_field_errors|join:" " }}</div>
+    {% endif %}
+
+    <form method="post" action="{% url 'accounts:login' %}" novalidate class="space-y-5">
+      {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+      <div>
+        <label for="id_username" class="mb-1.5 block text-sm font-medium text-blue-900">Identifiant <span aria-hidden="true" class="text-red-700">*</span></label>
+        <input type="text" name="username" id="id_username" value="{{ form.username.value|default:'' }}"
+               autocomplete="username" autofocus required
+               {% if form.username.errors %}aria-invalid="true" aria-describedby="username-error"{% elif form.non_field_errors %}aria-describedby="login-error"{% endif %}
+               class="block h-11 w-full rounded-lg border bg-white px-3 text-base text-blue-950 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-1 {% if form.username.errors %}border-red-600{% else %}border-slate-300{% endif %}"
+               placeholder="Votre identifiant">
+        {% if form.username.errors %}<p id="username-error" class="mt-1.5 text-sm text-red-700">{{ form.username.errors|join:" " }}</p>{% endif %}
+      </div>
+
+      <div>
+        <label for="id_password" class="mb-1.5 block text-sm font-medium text-blue-900">Mot de passe <span aria-hidden="true" class="text-red-700">*</span></label>
+        <input type="password" name="password" id="id_password"
+               autocomplete="current-password" required
+               {% if form.password.errors %}aria-invalid="true" aria-describedby="password-error"{% elif form.non_field_errors %}aria-describedby="login-error"{% endif %}
+               class="block h-11 w-full rounded-lg border bg-white px-3 text-base text-blue-950 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-1 {% if form.password.errors %}border-red-600{% else %}border-slate-300{% endif %}"
+               placeholder="Votre mot de passe">
+        {% if form.password.errors %}<p id="password-error" class="mt-1.5 text-sm text-red-700">{{ form.password.errors|join:" " }}</p>{% endif %}
+      </div>
+
+      <button type="submit"
+              class="h-11 w-full rounded-lg bg-blue-700 text-base font-semibold text-white hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2">
+        Se connecter
+      </button>
+    </form>
+
+    <p class="mt-5 text-sm text-slate-600">Mot de passe oublié ? Contactez l'administrateur.</p>
+    <hr class="my-5 border-slate-200">
+    <p class="text-sm text-slate-600">Accès réservé au personnel de la clinique.</p>
+  </div>
+
+  <p class="mt-6 text-xs text-slate-500">Pododiab · Version 1.0</p>
+</div>
+{% endblock %}

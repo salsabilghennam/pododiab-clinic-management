@@ -1,0 +1,11 @@
+{
+  "name": "pododiab-tailwind",
+  "private": true,
+  "scripts": {
+    "css:build": "tailwindcss -c tailwind/tailwind.config.js -i tailwind/input.css -o static/css/tailwind.css --minify",
+    "css:watch": "tailwindcss -c tailwind/tailwind.config.js -i tailwind/input.css -o static/css/tailwind.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}
