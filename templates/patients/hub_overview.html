@@ -1,0 +1,33 @@
+{% extends "patients/hub_base.html" %}
+
+{% block hub_content %}
+<section aria-labelledby="resume-titre" class="rounded-xl border border-slate-200 bg-white shadow-sm">
+  <h2 id="resume-titre" class="border-b border-slate-200 px-6 py-4 text-lg font-semibold text-blue-900">Résumé médical</h2>
+  {% if history %}
+    <ul class="divide-y divide-slate-100 text-sm">
+      {% for entry in history %}
+        <li class="px-6 py-3">
+          <span class="mr-2 rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{{ entry.get_category_display }}</span>
+          <span class="font-medium">{{ entry.title }}</span>
+          {% if entry.details %}<span class="text-slate-600"> — {{ entry.details }}</span>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="px-6 py-6 text-sm text-slate-500">Aucun antécédent renseigné.</p>
+  {% endif %}
+</section>
+
+<section aria-labelledby="medicaments-titre" class="rounded-xl border border-slate-200 bg-white shadow-sm">
+  <h2 id="medicaments-titre" class="border-b border-slate-200 px-6 py-4 text-lg font-semibold text-blue-900">Médicaments en cours</h2>
+  {% if medications %}
+    <ul class="divide-y divide-slate-100 text-sm">
+      {% for med in medications %}
+        <li class="px-6 py-3"><span class="font-medium">{{ med.title }}</span>{% if med.details %}<span class="text-slate-600"> — {{ med.details }}</span>{% endif %}{% if med.started_on %}<span class="text-slate-500"> · depuis le {{ med.started_on|date:"d/m/Y" }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="px-6 py-6 text-sm text-slate-500">Aucun médicament en cours.</p>
+  {% endif %}
+</section>
+{% endblock %}

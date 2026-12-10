@@ -30,6 +30,14 @@ class User(AbstractUser):
     )
 
     @property
+    def is_doctor(self):
+        return self.role == self.Role.DOCTOR
+
+    @property
+    def is_assistant(self):
+        return self.role == self.Role.ASSISTANT
+
+    @property
     def full_name(self):
         return self.get_full_name() or self.username
 

@@ -1,0 +1,12 @@
+{% extends "layouts/shell.html" %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+{#used by screens that belong to other stories#}
+<div class="mx-auto max-w-6xl px-6 py-8">
+  <h1 class="text-3xl font-semibold text-blue-900">{{ title }}</h1>
+  <p class="mt-1 text-slate-600">{{ patient.full_name }} · <span class="font-mono text-sm">{{ patient.reference }}</span></p>
+  <p class="mt-6 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">{{ message }}</p>
+  <a href="{% url 'patients:detail' patient.pk %}" class="mt-6 inline-flex h-11 items-center rounded-lg border border-slate-300 bg-white px-5 font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700">Retour au dossier</a>
+</div>
+{% endblock %}
