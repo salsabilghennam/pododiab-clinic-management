@@ -5,6 +5,10 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
 
+
+from django.contrib.auth import login, logout
+from django.views.decorators.http import require_POST
+
 from .forms import LoginForm
 
 LOCKOUT_MESSAGE = "Compte temporairement verrouillé. Réessayez dans 15 minutes."
@@ -55,3 +59,7 @@ def lockout(request, credentials=None, *args, **kwargs):
         {"form": form, "locked": True, "lockout_message": LOCKOUT_MESSAGE},
         status=429,
     )
+@require_POST
+def logout_view(request):
+    logout(request)
+    return redirect("login")
