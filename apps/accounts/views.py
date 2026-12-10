@@ -1,12 +1,9 @@
+from django.contrib.auth import login, logout
 from django.shortcuts import redirect, render, resolve_url
-from django.contrib.auth import login
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
-
-
-from django.contrib.auth import login, logout
 from django.views.decorators.http import require_POST
 
 from .forms import LoginForm

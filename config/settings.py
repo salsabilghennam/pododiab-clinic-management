@@ -1,7 +1,8 @@
+from datetime import timedelta
 from pathlib import Path
 
 import environ
-from datetime import timedelta
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 env = environ.Env(DEBUG=(bool, False))
@@ -26,6 +27,7 @@ INSTALLED_APPS = [
     "apps.billing",
     "apps.documents",
     "apps.audit",
+    "axes",
 ]
 
 MIDDLEWARE = [
@@ -36,9 +38,9 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "apps.core.middleware.SessionIdleTimeoutMiddleware",
     "apps.core.middleware.NoStoreMiddleware",
+    "apps.core.middleware.LoginRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "apps.core.middleware.LoginRequiredMiddleware",
     "axes.middleware.AxesMiddleware",
 ]
 
@@ -84,6 +86,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 AUTH_USER_MODEL = "accounts.User"
+
 AUTHENTICATION_BACKENDS = [
     "axes.backends.AxesStandaloneBackend",
     "django.contrib.auth.backends.ModelBackend",
@@ -98,6 +101,14 @@ AXES_LOCKOUT_PARAMETERS = ["username", "ip_address"]
 AXES_RESET_ON_SUCCESS = True
 AXES_LOCKOUT_CALLABLE = "apps.accounts.views.lockout"
 AXES_VERBOSE = False
+
+# Sessions : expiration après 30 minutes d'inactivité (configurable)
+SESSION_IDLE_TIMEOUT = 30 * 60  # secondes
+SESSION_COOKIE_AGE = 12 * 60 * 60
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+
 LANGUAGE_CODE = "fr"
 TIME_ZONE = "Africa/Algiers"
 USE_I18N = True
@@ -111,10 +122,3 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_ROOT = BASE_DIR / "private_media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-
-# Sessions : expiration après 30 minutes d'inactivité (configurable)
-SESSION_IDLE_TIMEOUT = 30 * 60          # secondes
-SESSION_COOKIE_AGE = 12 * 60 * 60
-SESSION_EXPIRE_AT_BROWSER_CLOSE = True
-SESSION_COOKIE_HTTPONLY = True
-SESSION_COOKIE_SAMESITE = "Lax"
