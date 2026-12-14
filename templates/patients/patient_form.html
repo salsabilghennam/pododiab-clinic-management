@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load ui %}
+
+{% block title %}{% if patient %}Modifier {{ patient.display_name }}{% else %}Nouveau patient{% endif %}{% endblock %}
+
+{% block breadcrumb %}
+<a href="{% url 'patients:list' %}">Patients</a><span class="sep">/</span>
+{% if patient %}
+<a href="{{ patient.get_absolute_url }}">{{ patient.display_name }}</a><span class="sep">/</span><span class="current">Modifier</span>
+{% else %}
+<span class="current">Nouveau patient</span>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    {% if patient %}
+    <h1>Modifier le patient</h1>
+    <p class="lead">{{ patient.display_name }} <span aria-hidden="true">&nbsp;·&nbsp;</span> {{ patient.reference }}</p>
+    <p class="hint-small">Dernière modification{% if patient.updated_by %} par {{ patient.updated_by.full_name }}{% endif %} le {{ patient.updated_at|date:"d/m/Y à H:i" }}.</p>
+    {% else %}
+    <h1>Nouveau patient</h1>
+    <p class="lead">Créez un dossier administratif.</p>
+    <p class="hint-small">Les champs marqués d'un * sont obligatoires.</p>
+    {% endif %}
+  </div>
+</div>
+
+<form method="post" class="card form-card" novalidate data-patient-form
+      data-phone-check-url="{% url 'patients:phone_check' %}"{% if patient %} data-exclude="{{ patient.pk }}"{% endif %}>
+  {% csrf_token %}
+
+  {% if server_error %}
+  <div class="alert alert-danger" role="alert">
+    {% icon "alert-circle" 20 %}
+    <div><span class="alert-title">Le patient n’a pas pu être enregistré. Réessayez.</span>Vos saisies sont conservées.</div>
+  </div>
+  {% elif form.errors %}
+  {% with summary=form.error_summary %}
+  <div class="alert alert-danger" role="alert" tabindex="-1" data-error-summary>
+    {% icon "alert-circle" 20 %}
+    <div>
+      <span class="alert-title">Le formulaire contient {{ summary|length }} erreur{{ summary|length|pluralize }}.</span>
+      <ul>{% for msg in summary %}<li>{{ msg }}</li>{% endfor %}</ul>
+    </div>
+  </div>
+  {% endwith %}
+  {% endif %}
+
+  <h2 class="section-title">Identité</h2>
+  <div class="grid-2">
+    {% include "includes/field.html" with field=form.last_name %}
+    {% include "includes/field.html" with field=form.first_name %}
+    {% include "includes/field.html" with field=form.date_of_birth icon_name="calendar" help=form.age_hint help_id="age" %}
+    <div class="field{% if form.sex.errors %} has-error{% endif %}">
+      <span class="label" id="sex-label">Sexe <span class="opt">(facultatif)</span></span>
+      <div class="segmented" role="radiogroup" aria-labelledby="sex-label">
+        {% for radio in form.sex %}
+        <label for="{{ radio.id_for_label }}">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>
+        {% endfor %}
+      </div>
+      {% for error in form.sex.errors %}<p class="error">{% icon "alert-circle" 14 %} {{ error }}</p>{% endfor %}
+    </div>
+  </div>
+
+  <h2 class="section-title">Contact</h2>
+  {% with dup=form.phone_duplicate %}
+  <div class="field{% if form.phone.errors %} has-error{% endif %}">
+    <label for="{{ form.phone.id_for_label }}">{{ form.phone.label }}<span class="req" aria-hidden="true">*</span></label>
+    <div class="field-half">{{ form.phone }}</div>
+    {% for error in form.phone.errors %}
+    <p class="error" style="max-width:calc(50% + 13px)">{% icon "alert-circle" 14 %} {{ error }}</p>
+    {% empty %}
+    <p class="help">Format : 0X XX XX XX XX</p>
+    {% endfor %}
+    <div class="dup" data-dup aria-live="polite" {% if not dup or form.phone.errors %}hidden{% endif %}>
+      <div class="alert alert-warning">
+        {% icon "alert-triangle" 20 %}
+        <div>
+          <span class="alert-title">Ce numéro est déjà utilisé par <span data-dup-name>{{ dup.first_name }} {{ dup.last_name }}</span> (<span data-dup-ref>{{ dup.reference }}</span>).</span>
+          Vous pouvez continuer ou ouvrir son dossier.
+        </div>
+      </div>
+      <a class="dup-link" data-dup-link href="{% if dup %}{{ dup.get_absolute_url }}{% endif %}" target="_blank" rel="noopener">{% icon "external-link" 17 %} Ouvrir son dossier</a>
+    </div>
+  </div>
+  {% endwith %}
+
+  {% include "includes/field.html" with field=form.address %}
+
+  <div class="form-actions">
+    <a class="btn btn-outline" href="{% if patient %}{{ patient.get_absolute_url }}{% else %}{% url 'patients:list' %}{% endif %}">Annuler</a>
+    <button type="submit" class="btn btn-primary" data-submit data-busy-label="Enregistrement…">
+      {% icon "check" 20 %} <span>{% if patient %}Enregistrer les modifications{% else %}Enregistrer{% endif %}</span>
+    </button>
+  </div>
+</form>
+{% endblock %}

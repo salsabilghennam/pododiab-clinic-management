@@ -19,6 +19,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",
     "apps.core",
     "apps.accounts",
     "apps.patients",
@@ -93,6 +94,8 @@ AUTHENTICATION_BACKENDS = [
 ]
 
 LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "home"
+LOGOUT_REDIRECT_URL = "login"
 
 # Verrouillage après 5 échecs pendant 15 minutes (django-axes)
 AXES_FAILURE_LIMIT = 5

@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import models
 from django.db.models.functions import Lower
+from django.urls import reverse
 from django.utils import timezone
 
 
@@ -32,6 +33,13 @@ class Patient(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="patients_updated",
+    )
 
     archived_at = models.DateTimeField(null=True, blank=True)
     archived_by = models.ForeignKey(
@@ -59,6 +67,11 @@ class Patient(models.Model):
         return f"{self.last_name} {self.first_name}".strip()
 
     @property
+    def display_name(self):
+        """Prénom puis nom, pour les titres (« Amine Bensalem »)."""
+        return f"{self.first_name} {self.last_name}".strip()
+
+    @property
     def is_archived(self):
         return self.archived_at is not None
 
@@ -75,6 +88,9 @@ class Patient(models.Model):
                 < (self.date_of_birth.month, self.date_of_birth.day)
             )
         )
+
+    def get_absolute_url(self):
+        return reverse("patients:detail", args=[self.pk])
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)

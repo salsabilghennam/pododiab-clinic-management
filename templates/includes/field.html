@@ -1,0 +1,6 @@
+{% load ui %}<div class="field{% if field.errors %} has-error{% endif %}{% if half %} field-half{% endif %}">
+  <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="req" aria-hidden="true">*</span>{% else %} <span class="opt">(facultatif)</span>{% endif %}</label>
+  {% if icon_name %}<div class="input-icon">{{ field }}{% icon icon_name 18 %}</div>{% else %}{{ field }}{% endif %}
+  {% for error in field.errors %}<p class="error" id="{{ field.auto_id }}-error">{% icon "alert-circle" 14 %} {{ error }}</p>{% empty %}{% if help %}<p class="help" id="{{ field.auto_id }}-help" {% if help_id %}data-role="{{ help_id }}"{% endif %}>{{ help }}</p>{% endif %}{% endfor %}
+  {{ extra|default:"" }}
+</div>

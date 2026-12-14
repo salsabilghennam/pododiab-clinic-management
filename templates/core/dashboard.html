@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% load ui %}
+
+{% block title %}Tableau de bord{% endblock %}
+{% block breadcrumb %}<span class="current">Tableau de bord</span>{% endblock %}
+{% block topsearch %}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">{{ today|date:"l j F Y"|capfirst }}</p>
+    <h1>Bonjour, Dr. {{ user.last_name|default:user.username }}</h1>
+    <p class="lead">Voici l'activité récente de la clinique.</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-outline" href="{% url 'patients:create' %}">{% icon "user-plus" 19 %} Nouveau patient</a>
+    <button type="button" class="btn btn-primary" disabled title="Bientôt disponible">{% icon "clipboard-plus" 19 %} Nouvelle consultation</button>
+  </div>
+</div>
+
+<div class="stats-row">
+  <section class="card stat-card">
+    <header class="stat-head">
+      <span>{% icon "banknote" 17 %} Encaissements</span>
+      <span class="muted">Visible uniquement par le médecin</span>
+    </header>
+    <div class="stat-cols">
+      <div><span class="stat-label">Aujourd’hui</span><strong class="stat-value">{{ takings.today|dzd }} <small>DZD</small></strong><span class="stat-sub">{{ today|date:"l d/m/Y" }}</span></div>
+      <div><span class="stat-label">Ce mois</span><strong class="stat-value">{{ takings.month|dzd }} <small>DZD</small></strong><span class="stat-sub">{{ today|date:"F Y" }}</span></div>
+      <div><span class="stat-label">Cette année</span><strong class="stat-value">{{ takings.year|dzd }} <small>DZD</small></strong><span class="stat-sub">{{ today|date:"Y" }}</span></div>
+    </div>
+  </section>
+
+  <section class="card stat-card">
+    <header class="stat-head"><span>{% icon "users" 17 %} Activité</span></header>
+    <div class="stat-cols">
+      <div>
+        <span class="stat-label">Patients</span>
+        <strong class="stat-value">{{ patient_count|thousands }}</strong>
+        <span class="stat-sub">{% if patient_count %}dont {{ patients_this_week }} créé{{ patients_this_week|pluralize }} cette semaine{% else %}aucun dossier{% endif %}</span>
+      </div>
+      <div>
+        <span class="stat-label">Consultations aujourd’hui</span>
+        <strong class="stat-value">{{ consult_counts.today }}</strong>
+        <span class="stat-sub">{{ consult_counts.month }} ce mois <span aria-hidden="true">·</span> {{ consult_counts.year }} cette année</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<section class="card table-card block">
+  <header class="block-head">
+    <h2>Dernières consultations</h2>
+  </header>
+  <table class="patients">
+    <thead>
+      <tr><th scope="col" style="width:16%">Date</th><th scope="col" style="width:18%">Patient</th><th scope="col">Motif</th><th scope="col" style="width:12%">Statut</th><th scope="col" style="width:90px"><span class="visually-hidden">Actions</span></th></tr>
+    </thead>
+    {% if recent_consultations %}
+    <tbody>
+      {% for c in recent_consultations %}
+      <tr>
+        <td class="mono">{{ c.consulted_at|date:"d/m/Y · H:i" }}</td>
+        <td class="name"><a href="{{ c.patient.get_absolute_url }}">{{ c.patient.display_name }}</a></td>
+        <td>{{ c.chief_complaint|default:"—"|truncatechars:70 }}</td>
+        <td><span class="pill pill-{{ c.status }}">{{ c.get_status_display }}</span></td>
+        <td><a class="btn btn-outline btn-sm" href="{{ c.patient.get_absolute_url }}?onglet=consultations">Ouvrir</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    {% endif %}
+  </table>
+  {% if not recent_consultations %}
+  <div class="empty">
+    {% icon "clipboard-plus" 34 %}
+    <h2>Aucune consultation enregistrée.</h2>
+    <p>Commencez par rechercher un patient ou créer un dossier.</p>
+    <div class="actions"><a class="btn btn-primary" href="{% url 'patients:list' %}">{% icon "search" 18 %} Rechercher un patient</a></div>
+  </div>
+  {% endif %}
+</section>
+
+<section class="card table-card block">
+  <header class="block-head">
+    <h2>Derniers patients ajoutés</h2>
+    <a href="{% url 'patients:list' %}">{% icon "chevron-right" 16 %} Voir tous les patients</a>
+  </header>
+  {% if recent_patients %}
+  <table class="patients">
+    <thead>
+      <tr><th scope="col" style="width:26%">Nom</th><th scope="col">Téléphone</th><th scope="col">Référence</th><th scope="col">Ajouté le</th><th scope="col">Par</th><th scope="col" style="width:90px"><span class="visually-hidden">Actions</span></th></tr>
+    </thead>
+    <tbody>
+      {% for p in recent_patients %}
+      <tr>
+        <td class="name"><a href="{{ p.get_absolute_url }}">{{ p.display_name }}</a>{% if p.is_archived %} <span class="pill pill-void">Archivé</span>{% endif %}</td>
+        <td class="mono">{{ p.phone }}</td>
+        <td><span class="ref">{{ p.reference }}</span></td>
+        <td>{{ p.created_at|date:"d/m/Y · H:i" }}</td>
+        <td>{{ p.created_by.full_name }}</td>
+        <td><a class="btn btn-outline btn-sm" href="{{ p.get_absolute_url }}">Ouvrir</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">
+    {% icon "users" 34 %}
+    <h2>Aucun patient pour le moment.</h2>
+    <p>Les dossiers créés par l'assistant(e) apparaîtront ici.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

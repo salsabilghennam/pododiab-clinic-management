@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load ui %}
+
+{% block title %}Accès refusé{% endblock %}
+{% block breadcrumb %}<span class="current">Accès refusé</span>{% endblock %}
+{% block topsearch %}{% endblock %}
+
+{% block content %}
+<div class="card card-pad" role="alert">
+  <p class="eyebrow">Erreur 403</p>
+  <h1>Accès refusé</h1>
+  <p class="lead">Cette section est réservée au médecin.</p>
+  <div class="form-actions">
+    <a class="btn btn-primary" href="{% url 'patients:list' %}">{% icon "users" 18 %} Retour aux patients</a>
+  </div>
+</div>
+{% endblock %}

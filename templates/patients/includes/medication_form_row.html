@@ -1,0 +1,17 @@
+{% load ui %}<tr class="med-form">
+  {% for field in med_form %}
+  <td{% if field.errors %} class="has-error"{% endif %}>
+    <label class="visually-hidden" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% for error in field.errors %}<p class="error">{% icon "alert-circle" 14 %} {{ error }}</p>{% endfor %}
+  </td>
+  {% endfor %}
+  <td>{% if med %}{{ med.started_on|date:"d/m/Y" }}{% else %}{% now "d/m/Y" %}{% endif %}</td>
+  <td>
+    <form id="med-form" method="post" novalidate action="{% if med %}{% url 'patients:medication_update' patient.pk med.pk %}{% else %}{% url 'patients:medication_create' patient.pk %}{% endif %}">{% csrf_token %}</form>
+    <div class="row-actions">
+      <button type="submit" form="med-form" class="btn btn-outline btn-icon" aria-label="Enregistrer" title="Enregistrer">{% icon "check" 16 %}</button>
+      <a class="btn btn-outline btn-icon" href="{{ patient.get_absolute_url }}#medicaments" aria-label="Annuler" title="Annuler">{% icon "x" 16 %}</a>
+    </div>
+  </td>
+</tr>
